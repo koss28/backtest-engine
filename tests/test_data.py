@@ -1,0 +1,142 @@
+"""Тесты модуля data.py на маленьких наборах, посчитанных руками."""
+import os
+import sys
+
+import pandas as pd
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+from data import check_format, minute_profile, session_starts, start_time_changes
+from data import count_bars_at_ny_minutes, bars_between_ny
+
+
+def make_sample():
+    # 5 строк. Специально заложенные ошибки:
+    #   строка 1: open = 2412.10 (не кратно 0.25)
+    #   строка 2: high = 2412.25 < close = 2412.50 (плохой high)
+    #   строка 3: volume = 0
+    #   строка 4: метка с -05:00 вместо +00:00
+    rows = [
+        ["2017-06-01 00:00:00+00:00", 2412.25, 2412.50, 2412.00, 2412.25, 295],
+        ["2017-06-01 00:01:00+00:00", 2412.10, 2412.50, 2412.00, 2412.25, 283],
+        ["2017-06-01 00:02:00+00:00", 2412.25, 2412.25, 2412.00, 2412.50, 163],
+        ["2017-06-01 00:03:00+00:00", 2412.50, 2412.75, 2412.00, 2412.25, 0],
+        ["2017-05-31 19:04:00-05:00", 2412.50, 2412.50, 2412.50, 2412.50, 56],
+    ]
+    df = pd.DataFrame(rows, columns=["ts_event", "open", "high", "low", "close", "volume"])
+    df["rtype"] = 33
+    df["publisher_id"] = 1
+    df["instrument_id"] = 9006
+    df["symbol"] = "ES.n.0"
+    return df
+
+
+def test_check_format_finds_planted_errors():
+    r = check_format(make_sample())
+    assert r["n_rows"] == 5
+    assert r["rtype_values"] == [33]
+    assert r["symbol_values"] == ["ES.n.0"]
+    assert r["n_instruments"] == 1
+    assert r["bad_tz_suffix"] == 1
+    assert r["n_nan"] == {}
+    assert r["off_tick"] == {"open": 1, "high": 0, "low": 0, "close": 0}
+    assert r["bad_high"] == 1
+    assert r["bad_low"] == 0
+    assert r["bad_volume"] == 1
+
+
+def test_check_format_clean_data_has_no_errors():
+    df = make_sample().iloc[[0]]  # только первая, правильная строка
+    r = check_format(df)
+    assert r["bad_tz_suffix"] == 0
+    assert r["off_tick"] == {"open": 0, "high": 0, "low": 0, "close": 0}
+    assert r["bad_high"] == 0
+    assert r["bad_low"] == 0
+    assert r["bad_volume"] == 0
+
+
+def test_nan_is_counted_separately():
+    df = make_sample().iloc[[0, 2]].copy()
+    df.loc[df.index[0], "high"] = float("nan")
+    r = check_format(df)
+    assert r["n_nan"] == {"high": 1}
+    # NaN не попадает в bad_high: сравнение с NaN даёт False
+    assert r["bad_high"] == 1  # только заложенная строка 2
+
+
+def utc(*texts):
+    return pd.Series(pd.to_datetime(list(texts), utc=True))
+
+
+def test_minute_profile_median():
+    # 5 баров: три в 00:00 (объёмы 10, 20, 1000), два в 00:01 (5, 7)
+    ts = utc("2023-01-02 00:00", "2023-01-03 00:00", "2023-01-04 00:00",
+             "2023-01-02 00:01", "2023-01-03 00:01")
+    vol = pd.Series([10, 20, 1000, 5, 7])
+    p = minute_profile(ts, vol, "UTC")
+    assert p["00:00"] == 20   # медиана, выброс 1000 не влияет
+    assert p["00:01"] == 6
+
+
+def test_minute_profile_dst():
+    # Летом NY = UTC-4, зимой NY = UTC-5. Оба бара в NY должны стать 09:30.
+    ts = utc("2023-07-14 13:30", "2023-01-13 14:30")
+    vol = pd.Series([100, 200])
+    p = minute_profile(ts, vol, "America/New_York")
+    assert list(p.index) == ["09:30"]
+    assert p["09:30"] == 150
+
+
+def test_session_starts_around_us_dst():
+    # Переход США на летнее время: воскресенье 2023-03-12.
+    ts = utc(
+        "2023-03-09 21:58", "2023-03-09 21:59",   # чт, закрытие 16:59 EST
+        "2023-03-09 23:00", "2023-03-09 23:01",   # чт, открытие 18:00 EST
+        "2023-03-12 22:00", "2023-03-12 22:01",   # вс, открытие 18:00 EDT
+    )
+    # Внутри сессии нет длинных разрывов, иначе они тоже станут "открытиями".
+    starts, n_neg = session_starts(ts)
+    assert n_neg == 0
+    assert list(starts["utc_time"]) == ["23:00", "22:00"]
+    assert list(starts["ny_time"]) == ["18:00", "18:00"]
+    changes = start_time_changes(starts)
+    assert list(changes["utc_time"]) == ["22:00"]
+    assert changes["ts_utc"].iloc[0] == pd.Timestamp("2023-03-12 22:00", tz="UTC")
+
+
+def test_session_starts_gap_boundary():
+    # Разрыв 44 мин — не открытие, 45 мин — открытие (условие >=).
+    ts = utc("2023-01-02 10:00", "2023-01-02 10:44", "2023-01-02 11:29")
+    starts, n_neg = session_starts(ts, min_gap_minutes=45)
+    assert list(starts["utc_time"]) == ["11:29"]
+
+
+def test_session_starts_counts_negative_gap():
+    ts = utc("2023-01-02 10:00", "2023-01-02 09:00", "2023-01-02 10:01")
+    starts, n_neg = session_starts(ts)
+    assert n_neg == 1
+
+
+def test_count_bars_at_ny_minutes_summer_and_winter():
+    # 18:00 NY летом = 22:00 UTC, зимой = 23:00 UTC
+    ts = utc("2023-07-10 22:00",   # 18:00 NY (лето)
+             "2023-01-09 23:00",   # 18:00 NY (зима)
+             "2023-07-10 20:59",   # 16:59 NY
+             "2023-07-10 21:00",   # 17:00 NY
+             "2023-01-09 22:00")   # 17:00 NY (зима)
+    c = count_bars_at_ny_minutes(ts, ["16:59", "17:00", "18:00", "18:01"])
+    assert c["16:59"] == 1
+    assert c["17:00"] == 2
+    assert c["18:00"] == 2
+    assert c["18:01"] == 0
+
+
+def test_bars_between_ny_inclusive_and_dst_day():
+    # 2023-03-13 (понедельник после перехода): 9:30 NY = 13:30 UTC
+    ts = utc("2023-03-13 13:28", "2023-03-13 13:29", "2023-03-13 13:30",
+             "2023-03-13 13:31", "2023-03-13 13:32")
+    df = pd.DataFrame({"open": [1.0, 2, 3, 4, 5], "high": 0.0, "low": 0.0,
+                       "close": 0.0, "volume": 1, "instrument_id": 1})
+    out = bars_between_ny(df, ts, "2023-03-13 09:29", "2023-03-13 09:31")
+    assert list(out["ny_time"]) == ["2023-03-13 09:29", "2023-03-13 09:30",
+                                    "2023-03-13 09:31"]
+    assert list(out["open"]) == [2.0, 3.0, 4.0]   # концы включены

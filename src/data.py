@@ -1,0 +1,131 @@
+"""Модуль 1: загрузка и проверка сырых данных ES.
+
+Часть А (разведка): только читаем и считаем, ничего не исправляем.
+"""
+import pandas as pd
+
+PRICE_COLS = ["open", "high", "low", "close"]
+
+
+def read_raw_csv(path, nrows=None):
+    """Читает сырой CSV как есть. Время оставляем строкой."""
+    # РИСК: таймзоны. Если разобрать ts_event сразу с utc=True,
+    # pandas молча переведёт любые смещения в UTC, и мы не узнаем,
+    # были ли в файле разные зоны. Поэтому сначала читаем строкой.
+    df = pd.read_csv(path, nrows=nrows, dtype={"ts_event": str})
+    return df
+
+
+def check_format(df):
+    """Считает нарушения формата. Возвращает словарь, ничего не меняет."""
+    result = {}
+    result["n_rows"] = len(df)
+
+    # Какие значения встречаются в служебных колонках (ожидаем по одному)
+    result["rtype_values"] = sorted(df["rtype"].unique().tolist())
+    result["publisher_values"] = sorted(df["publisher_id"].unique().tolist())
+    result["symbol_values"] = sorted(df["symbol"].unique().tolist())
+    result["n_instruments"] = df["instrument_id"].nunique()
+
+    # РИСК: таймзоны. Проверяем суффикс на строке, до разбора времени.
+    ends_utc = df["ts_event"].str.endswith("+00:00")
+    result["bad_tz_suffix"] = int((~ends_utc).sum())
+
+    # Пропуски по каждой колонке (только те, где они есть)
+    nan_counts = df.isna().sum()
+    result["n_nan"] = nan_counts[nan_counts > 0].to_dict()
+
+    # Кратность тику 0.25: цена * 4 должна быть целым числом
+    off_tick = {}
+    for col in PRICE_COLS:
+        times4 = df[col] * 4
+        # NaN != NaN даёт True, поэтому пропуски исключаем явно
+        is_off = (times4 != times4.round()) & times4.notna()
+        off_tick[col] = int(is_off.sum())
+    result["off_tick"] = off_tick
+
+    # Логика OHLC: high — максимум бара, low — минимум бара
+    body_max = df[["open", "close"]].max(axis=1)
+    body_min = df[["open", "close"]].min(axis=1)
+    bad_high = (df["high"] < body_max) | (df["high"] < df["low"])
+    bad_low = df["low"] > body_min
+    result["bad_high"] = int(bad_high.sum())
+    result["bad_low"] = int(bad_low.sum())
+
+    # Объём должен быть положительным
+    result["bad_volume"] = int((df["volume"] <= 0).sum())
+    return result
+
+
+def parse_ts(df):
+    """Текст ts_event -> время UTC (tz-aware).
+
+    Вызывать только если check_format показал bad_tz_suffix == 0.
+    """
+    ts = pd.to_datetime(df["ts_event"], format="%Y-%m-%d %H:%M:%S%z", utc=True)
+    return ts
+
+
+def minute_profile(ts, volume, tz):
+    """Медиана объёма для каждой минуты суток в зоне tz."""
+    # РИСК: таймзоны. tz_convert ПЕРЕВОДИТ время (13:30 UTC -> 9:30 NY летом).
+    # tz_localize только приписал бы зону без сдвига — молчаливая ошибка.
+    local = ts.dt.tz_convert(tz)
+    minute_of_day = local.dt.hour * 60 + local.dt.minute
+    profile = volume.groupby(minute_of_day.values).median()
+    labels = []
+    for m in profile.index:
+        labels.append(f"{m // 60:02d}:{m % 60:02d}")
+    profile.index = labels
+    return profile
+
+
+def session_starts(ts, min_gap_minutes=45):
+    """Бары, перед которыми был разрыв >= min_gap_minutes.
+
+    Возвращает (таблица открытий, число отрицательных разрывов).
+    """
+    # РИСК: diff берёт ПРЕДЫДУЩУЮ строку. Если данные не отсортированы,
+    # разрыв может быть отрицательным. Не сортируем, а считаем такие случаи.
+    gap = ts.diff()
+    n_negative = int((gap < pd.Timedelta(0)).sum())
+    is_start = gap >= pd.Timedelta(minutes=min_gap_minutes)
+    start_ts = ts[is_start]
+    starts = pd.DataFrame({
+        "ts_utc": start_ts,
+        "utc_time": start_ts.dt.strftime("%H:%M"),
+        "ny_time": start_ts.dt.tz_convert("America/New_York").dt.strftime("%H:%M"),
+        "gap_minutes": gap[is_start].dt.total_seconds() / 60,
+    })
+    return starts, n_negative
+
+
+def count_bars_at_ny_minutes(ts, minutes):
+    """Сколько баров приходится на каждую минуту NY из списка ("HH:MM")."""
+    # РИСК: таймзоны. Только tz_convert, никаких ручных сдвигов на -4/-5 ч.
+    ny_text = ts.dt.tz_convert("America/New_York").dt.strftime("%H:%M")
+    counts = {}
+    for m in minutes:
+        counts[m] = int((ny_text == m).sum())
+    return pd.Series(counts)
+
+
+def bars_between_ny(df, ts, start, end):
+    """Бары между start и end по времени NY (оба конца включены).
+
+    start, end — текст вида "2019-05-15 09:28".
+    """
+    ny = ts.dt.tz_convert("America/New_York")
+    t0 = pd.Timestamp(start, tz="America/New_York")
+    t1 = pd.Timestamp(end, tz="America/New_York")
+    mask = (ny >= t0) & (ny <= t1)
+    out = df.loc[mask, ["open", "high", "low", "close", "volume", "instrument_id"]].copy()
+    out.insert(0, "ny_time", ny[mask].dt.strftime("%Y-%m-%d %H:%M"))
+    return out
+
+
+def start_time_changes(starts):
+    """Строки, где время открытия по UTC отличается от предыдущего открытия."""
+    prev_time = starts["utc_time"].shift(1)
+    changed = (starts["utc_time"] != prev_time) & prev_time.notna()
+    return starts[changed]
