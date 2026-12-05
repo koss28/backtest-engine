@@ -1,0 +1,20 @@
+# Проверки перед каждым коммитом. Установка один раз: pre-commit install
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files     # не дать закоммитить большой файл (например, CSV с данными)
+        args: ["--maxkb=2000"]
+      - id: check-merge-conflict
+  - repo: https://github.com/kynan/nbstripout
+    rev: 0.8.1
+    hooks:
+      - id: nbstripout                  # вывод ячеек тетрадок не коммитим (там куски данных)
+  - repo: local
+    hooks:
+      - id: pytest
+        name: pytest (все тесты должны пройти)
+        entry: python -m pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -6,6 +6,7 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from data import check_format, minute_profile, session_starts, start_time_changes
+from data import read_raw_csv, parse_ts_event
 from data import count_bars_at_ny_minutes, bars_between_ny
 from data import recon_trade_date, bars_per_day, gaps_report, duplicates_count
 from data import roll_points, jumps_at_utc_time, third_friday, roll_flags
@@ -251,3 +252,35 @@ def test_roll_flags_window_clipped_at_start():
     days = pd.DatetimeIndex(["2024-03-12", "2024-03-13", "2024-03-14"])
     f = roll_flags(days, [pd.Timestamp("2024-03-13")], window=3)
     assert list(f["roll_window"]) == [True, False, False]
+
+
+def test_read_raw_csv_keeps_time_as_text(tmp_path):
+    path = tmp_path / "mini.csv"
+    path.write_text(
+        "ts_event,rtype,publisher_id,instrument_id,open,high,low,close,volume,symbol\n"
+        "2017-06-01 00:00:00+00:00,33,1,9006,2412.25,2412.25,2412.0,2412.25,295,ES.n.0\n"
+        "2017-06-01 00:01:00+00:00,33,1,9006,2412.0,2412.5,2412.0,2412.25,283,ES.n.0\n"
+        "2017-06-01 00:02:00+00:00,33,1,9006,2412.25,2412.5,2412.25,2412.5,163,ES.n.0\n")
+    df = read_raw_csv(path)
+    assert len(df) == 3
+    assert df["ts_event"].iloc[0] == "2017-06-01 00:00:00+00:00"   # текст, не разобран
+    assert read_raw_csv(path, nrows=2).shape[0] == 2
+
+
+def test_parse_ts_event_utc_and_ny():
+    df = pd.DataFrame({"ts_event": ["2023-07-14 13:30:00+00:00", "2023-01-13 14:30:00+00:00"]})
+    ts_event = parse_ts_event(df)
+    assert str(ts_event.dt.tz) == "UTC"
+    ny = ts_event.dt.tz_convert("America/New_York").dt.strftime("%H:%M")
+    assert list(ny) == ["09:30", "09:30"]   # лето UTC-4, зима UTC-5
+
+
+def test_parse_ts_event_rejects_unexpected_format():
+    # Другой формат времени должен ВЫЗВАТЬ ОШИБКУ, а не быть молча угадан
+    df = pd.DataFrame({"ts_event": ["2023-07-14T13:30Z"]})
+    try:
+        parse_ts_event(df)
+        raised = False
+    except ValueError:
+        raised = True
+    assert raised
