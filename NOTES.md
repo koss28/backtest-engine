@@ -3,7 +3,7 @@
 ## Статус
 - Принятые модули: data.py (часть А — разведка конвенций, часть Б — to_bars / save_bars / load_bars);
   sessions.py часть А (trade_date, session, roll_day, roll_window; load_sessions считает на лету).
-- Текущий шаг: карточка гипотезы ORB (hypotheses/orb.md) -> signals.py -> execution.py.
+- Текущий шаг: strategies/orb/ (карточка h001_orb15.md и signals.py готовы, не приняты) -> execution.py.
 - Рабочий файл: data/processed/es_1m.parquet (47 МБ, 3 296 718 баров; ts = КОНЕЦ минуты, NY).
   Пересоздать: notebooks/acceptance_part_b.ipynb, ячейка ①.
 - Инструменты: Jupyter в VS Code, pytest-cov (покрытие src 100%, 38 тестов), pre-commit, CI на GitHub (Actions), Anki.
@@ -59,7 +59,7 @@
 ## Следующий шаг
 - Владелец: ответить на вопросы карточки ORB (N минут, пробой по close/касанию, направления, стоп, цель,
   выход по времени, комиссия и проскальзывание, roll_window, праздники). Параметры фиксируются ДО запуска.
-- Затем: signals.py (функция orb), execution.py, metrics.py, report.py.
+- Затем: execution.py, metrics.py, report.py.
 - Импортировать новые карточки anki/cards.txt (всего 5).
 
 ## Открытые вопросы
