@@ -284,3 +284,101 @@ def test_parse_ts_event_rejects_unexpected_format():
     except ValueError:
         raised = True
     assert raised
+
+
+# ----- Часть Б: to_bars -----
+from data import to_bars, BAR_COLS
+import pytest
+
+
+def make_raw(texts):
+    """Сырые строки с заданными ts_event и простыми ценами 100, 101, ..."""
+    n = len(texts)
+    return pd.DataFrame({
+        "ts_event": texts,
+        "rtype": 33, "publisher_id": 1, "instrument_id": 736,
+        "open": [100.0 + i for i in range(n)],
+        "high": [100.5 + i for i in range(n)],
+        "low": [99.5 + i for i in range(n)],
+        "close": [100.25 + i for i in range(n)],
+        "volume": [10 * (i + 1) for i in range(n)],
+        "symbol": "ES.n.0",
+    })
+
+
+def ny(text):
+    return pd.Timestamp(text, tz="America/New_York")
+
+
+def test_to_bars_open_of_rth_summer_and_winter():
+    # Первый бар RTH: ts_event 9:30 NY (13:30 UTC летом, 14:30 зимой) -> ts 9:31 NY
+    bars = to_bars(make_raw(["2019-01-15 14:30:00+00:00", "2019-05-15 13:30:00+00:00"]))
+    assert bars["ts"].tolist() == [ny("2019-01-15 09:31"), ny("2019-05-15 09:31")]
+
+
+def test_to_bars_columns_values_and_skipped_minute():
+    # Минуты 13:31–13:34 без сделок: конец первого бара = 9:31, а НЕ 9:35
+    raw = make_raw(["2019-05-15 13:30:00+00:00", "2019-05-15 13:35:00+00:00"])
+    bars = to_bars(raw)
+    assert list(bars.columns) == BAR_COLS
+    assert len(bars) == 2                          # ничего не дописано
+    assert bars["ts"].tolist() == [ny("2019-05-15 09:31"), ny("2019-05-15 09:36")]
+    assert bars["open"].tolist() == [100.0, 101.0]
+    assert bars["volume"].tolist() == [10, 20]
+    assert str(bars["ts"].dt.tz) == "America/New_York"
+
+
+def test_to_bars_november_hour_repeats():
+    # 2019-11-03: часы NY 01:30 бывают дважды — сначала летнее (-04), потом зимнее (-05)
+    bars = to_bars(make_raw(["2019-11-03 05:29:00+00:00", "2019-11-03 06:29:00+00:00"]))
+    clock = bars["ts"].dt.strftime("%H:%M %z").tolist()
+    assert clock == ["01:30 -0400", "01:30 -0500"]
+    assert bars["ts"].iloc[1] - bars["ts"].iloc[0] == pd.Timedelta(hours=1)
+
+
+def test_to_bars_march_hour_skipped():
+    # 2019-03-10: после 01:59 NY сразу 03:00 (02:xx не существует)
+    bars = to_bars(make_raw(["2019-03-10 06:58:00+00:00", "2019-03-10 06:59:00+00:00"]))
+    assert bars["ts"].dt.strftime("%H:%M").tolist() == ["01:59", "03:00"]
+
+
+def test_to_bars_rejects_bad_input():
+    with pytest.raises(ValueError, match="не в UTC"):
+        to_bars(make_raw(["2019-05-15 09:30:00-04:00"]))
+    with pytest.raises(ValueError, match="не возрастает"):
+        to_bars(make_raw(["2019-05-15 13:31:00+00:00", "2019-05-15 13:30:00+00:00"]))
+    with pytest.raises(ValueError, match="дубли"):
+        to_bars(make_raw(["2019-05-15 13:30:00+00:00", "2019-05-15 13:30:00+00:00"]))
+
+
+# ----- Часть Б: save_bars / load_bars -----
+from data import save_bars, load_bars
+
+
+def test_save_load_roundtrip_keeps_values_and_tz(tmp_path):
+    # Ноябрьский повтор 01:30 — самый хрупкий случай для зоны
+    bars = to_bars(make_raw(["2019-11-03 05:29:00+00:00", "2019-11-03 06:29:00+00:00",
+                             "2019-11-03 13:30:00+00:00"]))
+    path = tmp_path / "sub" / "bars.parquet"        # папки sub ещё нет
+    save_bars(bars, path)
+    back = load_bars(path)
+    pd.testing.assert_frame_equal(back, bars)       # значения, типы, зона — всё совпадает
+    assert back["ts"].dt.strftime("%H:%M %z").tolist() == ["01:30 -0400", "01:30 -0500", "08:31 -0500"]
+
+
+def test_save_bars_rejects_wrong_columns(tmp_path):
+    bars = to_bars(make_raw(["2019-05-15 13:30:00+00:00"]))
+    with pytest.raises(ValueError, match="колонки"):
+        save_bars(bars.drop(columns="volume"), tmp_path / "x.parquet")
+
+
+def test_load_bars_rejects_wrong_columns_and_lost_tz(tmp_path):
+    bars = to_bars(make_raw(["2019-05-15 13:30:00+00:00"]))
+    bars.drop(columns="volume").to_parquet(tmp_path / "a.parquet", index=False)
+    with pytest.raises(ValueError, match="колонки"):
+        load_bars(tmp_path / "a.parquet")
+    utc_bars = bars.copy()
+    utc_bars["ts"] = utc_bars["ts"].dt.tz_convert("UTC")      # зона «потерялась»
+    utc_bars.to_parquet(tmp_path / "b.parquet", index=False)
+    with pytest.raises(ValueError, match="зона"):
+        load_bars(tmp_path / "b.parquet")

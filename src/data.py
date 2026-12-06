@@ -5,8 +5,10 @@
 Имена времени (РИСК: метки баров):
   ts_event — НАЧАЛО минуты (как в сырых данных). Фильтры: >= начало, < конец.
   ts       — КОНЕЦ минуты = ts_event + 1 мин (целевой формат). Фильтры: > начало, <= конец.
-В этом модуле все функции работают с ts_event.
+Часть А (разведка) работает с ts_event; часть Б (to_bars и далее) — с ts.
 """
+from pathlib import Path
+
 import pandas as pd
 
 PRICE_COLS = ["open", "high", "low", "close"]
@@ -257,3 +259,63 @@ def roll_flags(trade_days, roll_days, window=3):
         start = max(i - window, 0)
         flags.iloc[start:i, 1] = True                  # roll_window: [i-window, i)
     return flags
+
+
+# ---------------------------------------------------------------------------
+# Часть Б: перевод в целевой формат. Здесь время — ts (КОНЕЦ минуты, NY).
+# ---------------------------------------------------------------------------
+BAR_COLS = ["ts", "open", "high", "low", "close", "volume", "instrument_id"]
+
+
+def to_bars(raw):
+    """Сырые строки -> бары целевого формата.
+
+    ts = ts_event + 1 минута (КОНЕЦ бара), таймзона America/New_York.
+    Ничего не удаляет и не заполняет: строк на выходе столько же, сколько на входе.
+    """
+    # РИСК: таймзоны. parse_ts_event молча переведёт любое смещение в UTC,
+    # поэтому сначала требуем, чтобы ВСЕ метки были с +00:00.
+    if not raw["ts_event"].str.endswith("+00:00").all():
+        raise ValueError("ts_event: есть метки не в UTC (+00:00)")
+    ts_event = parse_ts_event(raw)                    # НАЧАЛО минуты, UTC
+
+    # РИСК: метки баров. Конец бара = его же начало + 1 мин,
+    # а НЕ метка следующей строки (минуты без сделок в файле пропущены).
+    ts_utc = ts_event + pd.Timedelta(minutes=1)
+    # РИСК: таймзоны. tz_convert меняет часы на циферблате, момент тот же.
+    # tz_localize здесь был бы ошибкой: время сдвинулось бы на 4–5 часов.
+    ts = ts_utc.dt.tz_convert(NY)
+
+    bars = raw[["open", "high", "low", "close", "volume", "instrument_id"]].copy()
+    bars.insert(0, "ts", ts)
+    bars = bars.reset_index(drop=True)
+
+    # РИСК: летнее время. Сравниваем моменты времени, а не часы на циферблате:
+    # в ноябре 01:30 NY бывает дважды (-04:00 и -05:00), это разные моменты.
+    if not bars["ts"].is_monotonic_increasing:
+        raise ValueError("ts не возрастает: порядок строк нарушен")
+    if bars["ts"].duplicated().any():
+        raise ValueError("ts: есть дубли")
+    return bars
+
+
+def save_bars(bars, path):
+    """Сохраняет бары целевого формата в Parquet. Папка создаётся, если её нет."""
+    if list(bars.columns) != BAR_COLS:
+        raise ValueError(f"колонки {list(bars.columns)}, ожидались {BAR_COLS}")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # index=False: номер строки не сохраняем, вся информация — в колонках
+    bars.to_parquet(path, index=False)
+
+
+def load_bars(path):
+    """Читает бары из Parquet и проверяет, что формат не испортился по дороге."""
+    bars = pd.read_parquet(path)
+    if list(bars.columns) != BAR_COLS:
+        raise ValueError(f"колонки {list(bars.columns)}, ожидались {BAR_COLS}")
+    # РИСК: таймзоны. Parquet хранит момент в UTC + имя зоны отдельно.
+    # Если имя зоны потерялось, время вернётся «голым» или в UTC — останавливаемся.
+    if str(bars["ts"].dt.tz) != NY:
+        raise ValueError(f"ts: зона {bars['ts'].dt.tz}, ожидалась {NY}")
+    return bars
