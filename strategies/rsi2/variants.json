@@ -1,0 +1,47 @@
+{
+  "h101_rsi2_a": {
+    "card": "h101_rsi2.md",
+    "mode": "C",
+    "function": "rsi2",
+    "signal": {
+      "rsi_len": 2,
+      "entry_below": 10,
+      "exit_rule": "rsi",
+      "exit_above": 80
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h101_rsi2_b_close": {
+    "card": "h101_rsi2.md",
+    "mode": "C",
+    "function": "rsi2",
+    "signal": {
+      "rsi_len": 2,
+      "entry_below": 10,
+      "exit_rule": "sma",
+      "exit_sma": 5,
+      "trend_sma": 200,
+      "below_sma": 5,
+      "slot": "close"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h101_rsi2_b_next_open": {
+    "card": "h101_rsi2.md",
+    "mode": "C",
+    "function": "rsi2",
+    "signal": {
+      "rsi_len": 2,
+      "entry_below": 10,
+      "exit_rule": "sma",
+      "exit_sma": 5,
+      "trend_sma": 200,
+      "below_sma": 5,
+      "slot": "next_open"
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

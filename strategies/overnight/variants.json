@@ -1,0 +1,42 @@
+{
+  "h107_every_night": {
+    "card": "h107_overnight.md",
+    "mode": "C",
+    "function": "overnight",
+    "signal": {},
+    "exec": {},
+    "status": "draft"
+  },
+  "h107_weekend": {
+    "card": "h107_overnight.md",
+    "mode": "C",
+    "function": "overnight",
+    "signal": {
+      "weekdays": [
+        4
+      ]
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h107_pre_holiday": {
+    "card": "h107_overnight.md",
+    "mode": "C",
+    "function": "overnight",
+    "signal": {
+      "pre_holiday_only": true
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h107_trend": {
+    "card": "h107_overnight.md",
+    "mode": "C",
+    "function": "overnight",
+    "signal": {
+      "trend_sma": 200
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

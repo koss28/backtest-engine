@@ -1,0 +1,40 @@
+{
+  "h102_double7": {
+    "card": "h102_double7.md",
+    "mode": "C",
+    "function": "double7",
+    "signal": {
+      "entry_window": 7,
+      "exit_window": 7,
+      "trend_sma": 200
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h102_double7_stop5": {
+    "card": "h102_double7.md",
+    "mode": "C",
+    "function": "double7",
+    "signal": {
+      "entry_window": 7,
+      "exit_window": 7,
+      "trend_sma": 200,
+      "stop_pct": 0.05
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h102_double7_stop10": {
+    "card": "h102_double7.md",
+    "mode": "C",
+    "function": "double7",
+    "signal": {
+      "entry_window": 7,
+      "exit_window": 7,
+      "trend_sma": 200,
+      "stop_pct": 0.1
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

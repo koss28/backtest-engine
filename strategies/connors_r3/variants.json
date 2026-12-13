@@ -1,0 +1,29 @@
+{
+  "h104_r3": {
+    "card": "h104_connors_r3.md",
+    "mode": "C",
+    "function": "connors_r3",
+    "signal": {
+      "trend_sma": 200,
+      "first_below": 60,
+      "entry_below": 10,
+      "exit_above": 70
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h104_r3_scale_in": {
+    "card": "h104_connors_r3.md",
+    "mode": "C",
+    "function": "connors_r3",
+    "signal": {
+      "trend_sma": 200,
+      "first_below": 60,
+      "entry_below": 10,
+      "exit_above": 70,
+      "scale_in": true
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

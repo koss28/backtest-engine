@@ -1,0 +1,47 @@
+{
+  "h113_vwap_1m": {
+    "card": "h113_vwap_trend.md",
+    "mode": "B",
+    "function": "vwap_trend",
+    "signal": {
+      "every": 1,
+      "first_entry": "09:35"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h113_vwap_5m": {
+    "card": "h113_vwap_trend.md",
+    "mode": "B",
+    "function": "vwap_trend",
+    "signal": {
+      "every": 5,
+      "first_entry": "09:35"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h113_vwap_15m": {
+    "card": "h113_vwap_trend.md",
+    "mode": "B",
+    "function": "vwap_trend",
+    "signal": {
+      "every": 15,
+      "first_entry": "09:45"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h113_vwap_1m_long_only": {
+    "card": "h113_vwap_trend.md",
+    "mode": "B",
+    "function": "vwap_trend",
+    "signal": {
+      "every": 1,
+      "first_entry": "09:35",
+      "long_only": true
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

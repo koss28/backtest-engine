@@ -1,0 +1,38 @@
+{
+  "h103_ibs_only": {
+    "card": "h103_ibs_rsi.md",
+    "mode": "C",
+    "function": "ibs_rsi",
+    "signal": {
+      "ibs_below": 0.2,
+      "rsi_len": null
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h103_ibs_rsi21": {
+    "card": "h103_ibs_rsi.md",
+    "mode": "C",
+    "function": "ibs_rsi",
+    "signal": {
+      "ibs_below": 0.25,
+      "rsi_len": 21,
+      "rsi_below": 45
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h103_ibs_rsi21_trend": {
+    "card": "h103_ibs_rsi.md",
+    "mode": "C",
+    "function": "ibs_rsi",
+    "signal": {
+      "ibs_below": 0.25,
+      "rsi_len": 21,
+      "rsi_below": 45,
+      "trend_sma": 200
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "h110_orb5": {
+    "card": "h110_orb_candle.md",
+    "mode": "A",
+    "function": "orb_candle",
+    "signal": {
+      "minutes": 5
+    },
+    "exec": {
+      "target_r": 10
+    },
+    "status": "draft"
+  },
+  "h110_orb15": {
+    "card": "h110_orb_candle.md",
+    "mode": "A",
+    "function": "orb_candle",
+    "signal": {
+      "minutes": 15
+    },
+    "exec": {
+      "target_r": 10
+    },
+    "status": "draft"
+  },
+  "h110_orb30": {
+    "card": "h110_orb_candle.md",
+    "mode": "A",
+    "function": "orb_candle",
+    "signal": {
+      "minutes": 30
+    },
+    "exec": {
+      "target_r": 10
+    },
+    "status": "draft"
+  },
+  "h110_orb60": {
+    "card": "h110_orb_candle.md",
+    "mode": "A",
+    "function": "orb_candle",
+    "signal": {
+      "minutes": 60
+    },
+    "exec": {
+      "target_r": 10
+    },
+    "status": "draft"
+  },
+  "h110_orb5_long_only": {
+    "card": "h110_orb_candle.md",
+    "mode": "A",
+    "function": "orb_candle",
+    "signal": {
+      "minutes": 5,
+      "long_only": true
+    },
+    "exec": {
+      "target_r": 10
+    },
+    "status": "draft"
+  }
+}

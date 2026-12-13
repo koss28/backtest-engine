@@ -1,0 +1,39 @@
+{
+  "h117_base": {
+    "card": "h117_ema_vwap_adx.md",
+    "mode": "A",
+    "function": "ema_vwap_adx",
+    "signal": {},
+    "exec": {
+      "target_r": 2,
+      "exit_at": "15:55"
+    },
+    "status": "draft"
+  },
+  "h117_trend15": {
+    "card": "h117_ema_vwap_adx.md",
+    "mode": "A",
+    "function": "ema_vwap_adx",
+    "signal": {
+      "trend15": true
+    },
+    "exec": {
+      "target_r": 2,
+      "exit_at": "15:55"
+    },
+    "status": "draft"
+  },
+  "h117_daily_sma50": {
+    "card": "h117_ema_vwap_adx.md",
+    "mode": "A",
+    "function": "ema_vwap_adx",
+    "signal": {
+      "daily_sma": 50
+    },
+    "exec": {
+      "target_r": 2,
+      "exit_at": "15:55"
+    },
+    "status": "draft"
+  }
+}

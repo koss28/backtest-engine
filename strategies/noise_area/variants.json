@@ -1,0 +1,26 @@
+{
+  "h109_noise_14": {
+    "card": "h109_noise_area.md",
+    "mode": "B",
+    "function": "noise_area",
+    "signal": {
+      "lookback": 14,
+      "check_every": 30,
+      "vwap_stop": true
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h109_noise_14_no_vwap": {
+    "card": "h109_noise_area.md",
+    "mode": "B",
+    "function": "noise_area",
+    "signal": {
+      "lookback": 14,
+      "check_every": 30,
+      "vwap_stop": false
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

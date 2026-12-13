@@ -1,0 +1,16 @@
+{
+  "h115_gap05_2r": {
+    "card": "h115_gap_and_go.md",
+    "mode": "A",
+    "function": "gap_and_go",
+    "signal": {
+      "min_gap": 0.005,
+      "candle_minutes": 5,
+      "until": "11:00"
+    },
+    "exec": {
+      "target_r": 2
+    },
+    "status": "draft"
+  }
+}

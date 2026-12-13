@@ -1,0 +1,25 @@
+{
+  "h106_tom_2_3": {
+    "card": "h106_turn_of_month.md",
+    "mode": "C",
+    "function": "turn_of_month",
+    "signal": {
+      "n_before": 2,
+      "n_after": 3
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h106_tom_2_3_trend": {
+    "card": "h106_turn_of_month.md",
+    "mode": "C",
+    "function": "turn_of_month",
+    "signal": {
+      "n_before": 2,
+      "n_after": 3,
+      "trend_sma": 200
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "h108a_vix_rsi_close": {
+    "card": "h108a_vix_rsi.md",
+    "mode": "C",
+    "function": "vix_rsi",
+    "signal": {
+      "trend_sma": 200,
+      "vix_rsi_above": 90,
+      "es_rsi_below": 30,
+      "es_exit_above": 65,
+      "slot": "close"
+    },
+    "exec": {},
+    "status": "draft",
+    "needs_vix": true
+  },
+  "h108a_vix_rsi_next_open": {
+    "card": "h108a_vix_rsi.md",
+    "mode": "C",
+    "function": "vix_rsi",
+    "signal": {
+      "trend_sma": 200,
+      "vix_rsi_above": 90,
+      "es_rsi_below": 30,
+      "es_exit_above": 65,
+      "slot": "next_open"
+    },
+    "exec": {},
+    "status": "draft",
+    "needs_vix": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "h105_monthly_sma10": {
+    "card": "h105_faber_timer.md",
+    "mode": "C",
+    "function": "faber_timer",
+    "signal": {
+      "rule": "monthly",
+      "sma_months": 10,
+      "rebalance_day": -1
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h105_daily_sma200": {
+    "card": "h105_faber_timer.md",
+    "mode": "C",
+    "function": "faber_timer",
+    "signal": {
+      "rule": "daily",
+      "sma_days": 200
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

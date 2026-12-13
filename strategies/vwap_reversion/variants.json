@@ -1,0 +1,34 @@
+{
+  "h116_long_2sd": {
+    "card": "h116_vwap_reversion.md",
+    "mode": "B",
+    "function": "vwap_reversion",
+    "signal": {
+      "k": 2.0,
+      "rsi_len": 14,
+      "rsi_level": 30,
+      "setup_bars": 5,
+      "direction": "long"
+    },
+    "exec": {
+      "exit_at": "15:55"
+    },
+    "status": "draft"
+  },
+  "h116_short_2sd": {
+    "card": "h116_vwap_reversion.md",
+    "mode": "B",
+    "function": "vwap_reversion",
+    "signal": {
+      "k": 2.0,
+      "rsi_len": 14,
+      "rsi_level": 30,
+      "setup_bars": 5,
+      "direction": "short"
+    },
+    "exec": {
+      "exit_at": "15:55"
+    },
+    "status": "draft"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "h108b_vix_stretch_10": {
+    "card": "h108b_vix_stretch.md",
+    "mode": "C",
+    "function": "vix_stretch",
+    "signal": {
+      "ma_len": 10,
+      "stretch": 0.1,
+      "slot": "next_open"
+    },
+    "exec": {},
+    "status": "draft",
+    "needs_vix": true
+  }
+}

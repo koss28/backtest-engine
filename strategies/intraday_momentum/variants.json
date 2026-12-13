@@ -1,0 +1,50 @@
+{
+  "h111_first30": {
+    "card": "h111_first_half_hour.md",
+    "mode": "A",
+    "function": "intraday_momentum",
+    "signal": {
+      "signal_end": "10:00",
+      "entry": "15:30"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h111_first30_k05": {
+    "card": "h111_first_half_hour.md",
+    "mode": "A",
+    "function": "intraday_momentum",
+    "signal": {
+      "signal_end": "10:00",
+      "entry": "15:30",
+      "k": 0.5,
+      "sigma_days": 60
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h111_first30_same_sign": {
+    "card": "h111_first_half_hour.md",
+    "mode": "A",
+    "function": "intraday_momentum",
+    "signal": {
+      "signal_end": "10:00",
+      "entry": "15:30",
+      "second_from": "15:00",
+      "same_sign": true
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h112_rest_of_day": {
+    "card": "h112_rest_of_day.md",
+    "mode": "A",
+    "function": "intraday_momentum",
+    "signal": {
+      "signal_end": "15:30",
+      "entry": "15:30"
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "h001_orb15": {
+    "card": "h001_orb15.md",
+    "mode": "A",
+    "function": "orb",
+    "signal": {
+      "minutes": 15,
+      "last_signal": "15:30"
+    },
+    "exec": {},
+    "excluded_days": [
+      "2020-02-28",
+      "2020-06-30"
+    ],
+    "status": "fixed"
+  }
+}

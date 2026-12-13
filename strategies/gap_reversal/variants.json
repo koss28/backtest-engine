@@ -1,0 +1,24 @@
+{
+  "h114_gap_down_long": {
+    "card": "h114_gap_reversal.md",
+    "mode": "A",
+    "function": "gap_reversal",
+    "signal": {
+      "min_gap": 0.0,
+      "direction": "long"
+    },
+    "exec": {},
+    "status": "draft"
+  },
+  "h114_gap_up_short": {
+    "card": "h114_gap_reversal.md",
+    "mode": "A",
+    "function": "gap_reversal",
+    "signal": {
+      "min_gap": 0.0,
+      "direction": "short"
+    },
+    "exec": {},
+    "status": "draft"
+  }
+}
