@@ -13,7 +13,24 @@ import pandas as pd
 
 SLOT_NAMES = ("open", "close")
 TRADE_COLS_DAILY = ["entry_date", "entry_slot", "side", "entry_price", "exit_date", "exit_slot",
-                    "exit_price", "rolls", "gross_pts", "costs_usd", "pnl_usd"]
+                    "exit_price", "rolls", "max_size", "gross_pts", "costs_usd", "pnl_usd"]
+
+
+def targets_to_slots(target, slot="close"):
+    """Решения стратегии по дням (позиция после решения дня t; NaN = не менять) -> pos_open / pos_close.
+
+    slot="close": решение по данным до 15:59 исполняется в 15:59:00 того же дня;
+    slot="next_open": решение по данным всего дня t (например, VIX в 16:15) — по open дня t+1.
+    """
+    out = pd.DataFrame({"pos_open": np.nan, "pos_close": np.nan}, index=target.index)
+    if slot == "close":
+        out["pos_close"] = target
+    elif slot == "next_open":
+        # РИСК: look-ahead. Сдвиг ВПЕРЁД на день: решение дня t попадает в open дня t+1, не наоборот.
+        out["pos_open"] = target.shift(1)
+    else:
+        raise ValueError(f"неизвестный слот: {slot}")
+    return out
 
 
 def roll_jumps(bars):
@@ -34,7 +51,7 @@ def run_daily(daily, pos, jumps, cfg):
 
     Перенос позиции через ролл: из движения цены вычитаем скачок склейки, берём издержки перекладки
     (продать старый + купить новый = 2 стороны). В последнем слоте данных позиция закрывается.
-    gross_pts — движение цены за сделку без издержек (за вычетом скачков склейки);
+    gross_pts — движение цены × число контрактов за сделку без издержек (за вычетом скачков склейки);
     costs_usd — комиссия и проскальзывание всех сторон, включая перекладки.
     Возвращает (trades, pnl_by_day).
     """
@@ -72,6 +89,12 @@ def run_daily(daily, pos, jumps, cfg):
                 cur["rolls"] += 1
         if held[k] == before:
             continue
+        if before * held[k] > 0:                        # та же сторона, другой размер: докупка/частичный выход
+            cost = abs(held[k] - before) * side_cost
+            pnl_slot[k] -= cost
+            cur["costs_usd"] += cost
+            cur["max_size"] = max(cur["max_size"], abs(held[k]))
+            continue
         if before != 0:                                 # закрыть текущую сделку
             pnl_slot[k] -= abs(before) * side_cost
             cur["costs_usd"] += abs(before) * side_cost
@@ -79,8 +102,9 @@ def run_daily(daily, pos, jumps, cfg):
             trades.append(cur)
         if held[k] != 0:                                # открыть новую
             pnl_slot[k] -= abs(held[k]) * side_cost
-            cur = {"entry_date": dates[k], "entry_slot": SLOT_NAMES[k % 2], "side": held[k],
-                   "entry_price": price[k], "gross_pts": 0.0, "costs_usd": abs(held[k]) * side_cost, "rolls": 0}
+            cur = {"entry_date": dates[k], "entry_slot": SLOT_NAMES[k % 2], "side": np.sign(held[k]),
+                   "entry_price": price[k], "gross_pts": 0.0, "costs_usd": abs(held[k]) * side_cost, "rolls": 0,
+                   "max_size": abs(held[k])}
     tr = pd.DataFrame(trades, columns=TRADE_COLS_DAILY[:-1])
     tr["pnl_usd"] = tr["gross_pts"] * pv - tr["costs_usd"]
     pnl_by_day = pd.Series(pnl_slot, index=dates).groupby(level=0).sum()

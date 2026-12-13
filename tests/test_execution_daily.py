@@ -68,3 +68,26 @@ def test_roll_jumps_from_minutes():
     assert j.iloc[0] == 10.0                              # open нового = close старого + 10
     d = daily_rth(bars)
     assert d.loc[j.index[0], "roll_day"]                  # совпадает с разметкой sessions
+
+
+def test_scale_in_counts_only_added_contract():
+    d = three_days()
+    # 1 контракт с закрытия дня 1 (101), второй — на открытии дня 3 (102), выход на закрытии дня 3 (99)
+    pos = positions([NAN, NAN, 2], [1, NAN, 0], d.index)
+    trades, pnl = run_daily(d, pos, pd.Series(dtype=float), ES_COSTS)
+    t = trades.iloc[0]
+    assert len(trades) == 1 and t["max_size"] == 2 and t["side"] == 1
+    # движение: 1 × (102 − 101) + 2 × (99 − 102) = −5 пт; стороны: вход 1 + докупка 1 + выход 2 = 4
+    assert t["gross_pts"] == -5.0 and t["costs_usd"] == 4 * 15.5
+    assert pnl.sum() == t["pnl_usd"]
+
+
+def test_targets_to_slots():
+    from execution_daily import targets_to_slots
+    target = pd.Series([1.0, NAN, 0.0], index=three_days().index)
+    close = targets_to_slots(target, "close")
+    assert close["pos_close"].tolist()[0] == 1.0 and close["pos_open"].isna().all()
+    nxt = targets_to_slots(target, "next_open")
+    assert np.isnan(nxt["pos_open"].iloc[0]) and nxt["pos_open"].iloc[1] == 1.0   # решение дня 1 -> open дня 2
+    with pytest.raises(ValueError):
+        targets_to_slots(target, "noon")
