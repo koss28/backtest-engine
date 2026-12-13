@@ -18,8 +18,11 @@ def close_at(bars, rth, m, hhmm):
 
 
 def intraday_momentum(bars, signal_end="10:00", entry="15:30", k=0.0, sigma_days=60,
-                      second_from=None, same_sign=False, long_only=False):
+                      second_from=None, same_sign=False, long_only=False, holidays=()):
     """r1 = close(signal_end) / close(вчера, 16:00) − 1. Сделка по знаку r1 с open бара после entry.
+
+    holidays — праздники США (NYSE закрыта, ES до 13:00) по календарю: «вчера» для дня после
+    праздника = последний обычный день NYSE; в сам праздник сигнала нет.
 
     k > 0: только |r1| > k × σ(r1) за прошлые sigma_days дней.
     second_from="15:00" и same_sign: r12 = close(entry) / close(second_from) − 1, сделка только при
@@ -30,7 +33,11 @@ def intraday_momentum(bars, signal_end="10:00", entry="15:30", k=0.0, sigma_days
     day = bars["trade_date"]
     # РИСК: «вчерашнее закрытие» — close последнего бара RTH предыдущего торгового дня (ts 16:00).
     # После дня с дырой в данных (2020-02-28, 2020-06-30) оно неверно — такие дни исключать заранее.
-    prev_close = daily_rth(bars)["close"].shift(1)
+    # РИСК: праздничную сессию ES (закрытие 13:00) «вчерашним закрытием» не считаем: убираем праздники
+    # ДО shift, тогда для дня после праздника shift(1) даёт закрытие последнего обычного дня NYSE.
+    day_close = daily_rth(bars)["close"]
+    day_close = day_close[~day_close.index.isin(pd.to_datetime(list(holidays)))]
+    prev_close = day_close.shift(1)
     r1 = close_at(bars, rth, m, signal_end) / prev_close - 1
     side = np.sign(r1)
     if k > 0:

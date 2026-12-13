@@ -39,6 +39,20 @@ def test_same_sign_filter_and_no_stop():
     assert out["stop"].isna().all()                                               # сделка без стопа
 
 
+def test_day_after_holiday_uses_last_nyse_close():
+    # 15.05: close 16:00 = 100. 16.05 — «праздник»: ES до 13:00, close 110. 17.05: close 10:00 = 105.
+    d1 = make_bars([(100, 100, 100, 100)] * 2, "2019-05-15 15:59")
+    hol = make_bars([(110, 110, 110, 110)] * 2, "2019-05-16 12:59")
+    rows = {"09:31": 105.0, "10:00": 105.0, "15:30": 105.0, "15:31": 105.0}
+    d3 = pd.concat([make_bars([(p, p, p, p)], f"2019-05-17 {t}") for t, p in rows.items()])
+    bars = pd.concat([d1, hol, d3], ignore_index=True)
+    # Без списка праздников «вчера» = 110 -> 105 < 110 -> шорт
+    assert signal_row(intraday_momentum(bars), bars) == [("05-17 15:30", -1)]
+    # Со списком «вчера» = 100 (последний обычный день) -> 105 > 100 -> лонг; в сам праздник сигнала нет
+    out = intraday_momentum(bars, holidays=["2019-05-16"])
+    assert signal_row(out, bars) == [("05-17 15:30", 1)]
+
+
 def test_threshold_needs_history():
     # σ(r1) за прошлые дни ещё нет (NaN) -> при k > 0 сделки нет
     bars = two_days()
