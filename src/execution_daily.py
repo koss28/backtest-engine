@@ -16,6 +16,17 @@ TRADE_COLS_DAILY = ["entry_date", "entry_slot", "side", "entry_price", "exit_dat
                     "exit_price", "rolls", "max_size", "gross_pts", "costs_usd", "pnl_usd"]
 
 
+def enter_leave(enter, leave, side=1):
+    """Правила «вход / выход» по дням -> решения: side в день входа, 0 в день выхода, иначе NaN (держать).
+
+    Если в один день верны оба условия — побеждает вход (выход относится к уже открытой позиции).
+    """
+    target = pd.Series(np.nan, index=enter.index)
+    target[leave.fillna(False).astype(bool)] = 0.0
+    target[enter.fillna(False).astype(bool)] = float(side)
+    return target
+
+
 def targets_to_slots(target, slot="close"):
     """Решения стратегии по дням (позиция после решения дня t; NaN = не менять) -> pos_open / pos_close.
 

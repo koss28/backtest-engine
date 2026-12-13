@@ -91,3 +91,10 @@ def test_targets_to_slots():
     assert np.isnan(nxt["pos_open"].iloc[0]) and nxt["pos_open"].iloc[1] == 1.0   # решение дня 1 -> open дня 2
     with pytest.raises(ValueError):
         targets_to_slots(target, "noon")
+
+
+def test_enter_leave_priority():
+    from execution_daily import enter_leave
+    idx = three_days().index
+    t = enter_leave(pd.Series([True, False, True], index=idx), pd.Series([False, True, True], index=idx), side=-1)
+    assert t.tolist() == [-1.0, 0.0, -1.0]                # в день 3 оба — побеждает вход

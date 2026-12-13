@@ -50,3 +50,18 @@ def random_days(n_days, seed=0, start="2019-05-13", eth_minutes=30, roll_on=None
         }))
         price = close[-1]
     return add_sessions(pd.concat(frames, ignore_index=True))
+
+
+def make_daily(closes, start="2019-01-01", highs=None, lows=None, **extra):
+    """Дневные бары в формате resample.daily_rth по будним дням от start: sig_close = closes.
+
+    highs/lows — sig_high/sig_low (по умолчанию close ± 1); extra — любые доп. колонки (например vix_close).
+    """
+    idx = pd.bdate_range(start, periods=len(closes))
+    c = pd.Series(closes, index=idx, dtype=float)
+    out = pd.DataFrame({"open": c, "sig_close": c, "exec_close": c,
+                        "sig_high": c + 1 if highs is None else highs,
+                        "sig_low": c - 1 if lows is None else lows}, index=idx)
+    for name, values in extra.items():
+        out[name] = list(values)
+    return out
