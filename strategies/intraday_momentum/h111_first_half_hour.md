@@ -1,6 +1,6 @@
 # H111 — S11 Первые 30 минут предсказывают последние 30
 
-- Статус: **черновик: параметры НЕ зафиксированы владельцем, на данных не запускалась**
+- Статус: **h111_first30 ЗАФИКСИРОВАН владельцем 2026-12-13, на данных не запускался**; остальные варианты — черновик
 - Семейство: `strategies/intraday_momentum/` (signals.py), режим исполнения A — одна сделка в день (execution.run_trades)
 - Правило: после фиксации параметры не меняются; правка — новая версия карточки и новая попытка в реестре.
 
@@ -33,7 +33,7 @@ L. Gao, Y. Han, S. Z. Li, G. Zhou, «Market Intraday Momentum», Journal of Fina
 ## Варианты — полный список ДО запуска (из variants.json)
 | id | функция | параметры сигнала | исполнение | статус |
 |---|---|---|---|---|
-| `h111_first30` | intraday_momentum | signal_end="10:00", entry="15:30" | — | draft |
+| `h111_first30` | intraday_momentum | signal_end="10:00", entry="15:30", holidays=[41 день IS] | excluded_days: праздники, сокращённые, дыры и дни после них | **fixed 2026-12-13** |
 | `h111_first30_k05` | intraday_momentum | signal_end="10:00", entry="15:30", k=0.5, sigma_days=60 | — | draft |
 | `h111_first30_same_sign` | intraday_momentum | signal_end="10:00", entry="15:30", second_from="15:00", same_sign=true | — | draft |
 

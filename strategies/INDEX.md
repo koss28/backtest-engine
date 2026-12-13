@@ -79,7 +79,7 @@ strategies/<семейство>/
 - Ориентиры из статей (CAGR, Sharpe) считались на SPY с %-размером — с ES в пунктах напрямую не сравнимы.
 
 ## Статус (2026-12-13, ветка strategies-lab)
-Код и тесты есть у всех 17 стратегий; **параметры не зафиксированы, ни одна не запускалась на данных**.
+Код и тесты есть у всех 17 стратегий; зафиксирован только h111_first30 (2026-12-13); **ни одна не запускалась на данных**.
 Все варианты из variants.json проходят «сигнал -> исполнение» на синтетических данных (tests/test_variants.py).
 
 | S | Папка | Карточка | Вариантов | Параметры зафиксированы |
@@ -95,7 +95,7 @@ strategies/<семейство>/
 | 08b | vix_stretch/ | h108b_vix_stretch.md | 1 | нет |
 | 09 | noise_area/ | h109_noise_area.md | 2 | нет |
 | 10 | orb_candle/ | h110_orb_candle.md | 5 | нет |
-| 11 | intraday_momentum/ | h111_first_half_hour.md | 3 | нет |
+| 11 | intraday_momentum/ | h111_first_half_hour.md | 3 | h111_first30 — да (2026-12-13) |
 | 12 | intraday_momentum/ | h112_rest_of_day.md | 1 | нет |
 | 13 | vwap_trend/ | h113_vwap_trend.md | 4 | нет |
 | 14 | gap_reversal/ | h114_gap_reversal.md | 2 | нет |
