@@ -203,3 +203,66 @@ def test_open_exactly_at_stop_is_plain_stop():
     day = make_day([(99, 100, 98, 99.5), (100, 101, 99, 100.5), (95, 96, 94.5, 95.5), (96, 97, 95, 96)])
     t = simulate_trade(day, 0, 1, 95.0, ES_COSTS)
     assert (t["exit_reason"], t["exit_price"]) == ("stop", 94.75)
+
+
+# ----- Часть В: цель, сделка без стопа, время выхода (режим A для стратегий S10–S17) -----
+import numpy as np
+
+from execution import cut_at
+from tests.minute_bars import make_bars as make_rth_bars
+
+
+def test_target_r_hit_needs_one_tick_through():
+    day = make_day([
+        (99, 100, 98, 99.5),          # 0: сигнал
+        (100, 101, 99.5, 100.5),      # 1: вход 100.25; стоп 99.25 -> R = 1; цель 2R = 102.25
+        (101, 102.25, 100, 102),      # 2: high = цели ровно — касание, НЕ исполнение
+        (102, 102.5, 101.5, 102),     # 3: high 102.5 >= 102.25 + 0.25 -> цель по 102.25
+        (103, 104, 102, 103),         # 4: последний бар
+    ])
+    t = simulate_trade(day, 0, 1, 99.25, dict(ES_COSTS, target_r=2))
+    assert t["target"] == 102.25 and t["exit_reason"] == "target" and t["exit_price"] == 102.25
+    assert t["exit_bar_ts"] == day["ts"][3]
+    assert t["pnl_pts"] == 2.0 and t["pnl_usd"] == 2.0 * 50 - 6
+
+
+def test_stop_and_target_in_one_bar_stop_first():
+    day = make_day([(99, 100, 98, 99.5), (100, 101, 99, 100.5), (100, 110, 90, 100), (100, 101, 99, 100)])
+    t = simulate_trade(day, 0, 1, 99.25, dict(ES_COSTS, target_r=2))
+    assert t["exit_reason"] == "stop" and t["exit_price"] == 99.0          # стоп 99.25 − 1 тик
+
+
+def test_short_target_gap_and_price_target():
+    day = make_day([(101, 102, 100, 101), (100, 100.5, 99.5, 100), (95, 96, 94, 95), (94, 95, 93, 94)])
+    t = simulate_trade(day, 0, -1, 103.0, ES_COSTS, target=97.0)
+    assert t["exit_reason"] == "target_gap" and t["exit_price"] == 95.0     # open ниже цели — лучше цели
+    assert t["pnl_pts"] == 99.75 - 95.0
+
+
+def test_no_stop_exit_by_time_and_target_reached_before_entry():
+    day = make_day([(99, 100, 98, 99.5), (100, 101, 50, 100.5), (101, 102, 100, 101), (105, 106, 104, 105)])
+    t = simulate_trade(day, 0, 1, np.nan, ES_COSTS)
+    assert t["exit_reason"] == "time" and t["exit_price"] == 104.75         # low 50 ничего не значит без стопа
+    assert np.isnan(t["risk_pts"]) and np.isnan(t["pnl_r"])
+    assert simulate_trade(day, 0, 1, np.nan, ES_COSTS, target=100.0) is None   # open 100 уже на цели
+
+
+def test_cut_at_uses_first_real_bar_after_exit_time():
+    day = make_day([(1, 1, 1, 1)] * 6, start="2019-05-16 15:53")          # ts 15:53 … 15:58
+    assert cut_at(day, "15:55")["ts"].iloc[-1] == day["ts"][3]           # ts 15:56: open = 15:55:00
+    no_1556 = day.drop(index=3)
+    assert cut_at(no_1556, "15:55")["ts"].iloc[-1] == day["ts"][4]       # нет 15:56 -> первый реальный бар позже
+    assert len(cut_at(day, "16:30")) == 6                               # день кончился раньше
+
+
+def test_run_trades_exit_at_and_signal_after_exit_time():
+    rows = [(100, 100.5, 99.5, 100)] * 6
+    bars = make_rth_bars(rows, "2019-05-16 15:53")                            # ts 15:53 … 15:58, RTH
+    sig = pd.DataFrame({"signal": 0, "stop": np.nan}, index=bars.index)
+    sig.loc[0, "signal"] = 1                                              # сигнал в 15:53
+    trades, _ = run_trades(bars, sig, dict(ES_COSTS, exit_at="15:55"))
+    assert trades["exit_bar_ts"].iloc[0] == bars["ts"][3] and trades["exit_reason"].iloc[0] == "time"
+    late = sig.copy()
+    late.loc[0, "signal"], late.loc[4, "signal"] = 0, 1                   # сигнал в 15:57 — после выхода
+    trades, skipped = run_trades(bars, late, dict(ES_COSTS, exit_at="15:55"))
+    assert trades.empty and skipped["reason"].tolist() == ["after_exit_time"]
