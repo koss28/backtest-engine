@@ -10,7 +10,7 @@
 - Рабочий файл: data/processed/es_1m.parquet (47 МБ, 3 296 718 баров; ts = КОНЕЦ минуты, NY).
   Пересоздать: notebooks/acceptance_part_b.ipynb, ячейка ①.
 - Инструменты: Jupyter в VS Code, pytest-cov (покрытие src + strategies 100%, 56 тестов), pre-commit, CI на GitHub (Actions), Anki.
-- Ветка strategies-lab (2026-12-13, не слита): 17 семейств стратегий из PROMPTS + режимы исполнения B/C +
+- Из ветки strategies-lab (слита в main 2026-12-13; дальше работаем в main): 17 семейств стратегий из PROMPTS + режимы исполнения B/C +
   resample / indicators / vwap / vix — НЕ приняты. Карта: strategies/INDEX.md.
   Выбраны 4 стратегии: S11 h111_first30 (ЗАФИКСИРОВАН 2026-12-13), S09 h109_noise_14, S01 h101_rsi2_b_close,
   S14 h114_gap_down_long. Идёт приёмка модулей под h111: resample.daily_rth (тетрадка acceptance_daily_rth).
