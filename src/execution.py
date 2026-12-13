@@ -7,6 +7,8 @@
 import numpy as np
 import pandas as pd
 
+from clock import hhmm_to_minute
+
 # Издержки ES по умолчанию (карточка гипотезы может задать свои)
 ES_COSTS = {
     "commission_per_side": 3.00,   # $ за контракт за одну сторону
@@ -100,8 +102,7 @@ def cut_at(day_bars, hhmm):
 
     "15:55" -> последний бар — ts 15:56 (минута 15:55–15:56, open = цена 15:55:00).
     """
-    hours, mins = hhmm.split(":")
-    exit_minute = int(hours) * 60 + int(mins)
+    exit_minute = hhmm_to_minute(hhmm)
     m = (day_bars["ts"].dt.hour * 60 + day_bars["ts"].dt.minute).to_numpy()
     # РИСК: метки баров. Минуты без сделок пропущены: берём первый РЕАЛЬНЫЙ бар с ts > времени выхода.
     after = np.flatnonzero(m > exit_minute)

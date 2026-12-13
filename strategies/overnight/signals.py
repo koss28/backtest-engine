@@ -17,11 +17,11 @@ def overnight(daily, weekdays=None, pre_holiday_only=False, trend_sma=None):
     c = daily["sig_close"]
     take = pd.Series(True, index=c.index)
     if weekdays is not None:
-        take &= c.index.dayofweek.isin(weekdays)
+        take &= c.index.day_of_week.isin(weekdays)
     if pre_holiday_only:
         # РИСК: календарь. Следующий торговый день берём из данных; праздники известны заранее по календарю.
         nxt = c.index.to_series().shift(-1)
-        take &= (nxt - c.index.to_series()).dt.days.to_numpy() > np.where(c.index.dayofweek == 4, 3, 1)
+        take &= (nxt - c.index.to_series()).dt.days.to_numpy() > np.where(c.index.day_of_week == 4, 3, 1)
     if trend_sma is not None:
         take &= c > sma(c, trend_sma)
     out = pd.DataFrame(index=c.index)
